@@ -34,6 +34,6 @@ class DailySummaryPdfService
             ],
             'logo' => $this->logoData(),
             'generatedAt' => $generatedAt,
-        ])->setPaper('a4', 'portrait')->stream('resoconto-giornaliero-'.$date->format('Y-m-d').'.pdf');
+        ])->setPaper('a4', 'portrait')->download('resoconto-giornaliero-'.$date->format('Y-m-d').'.pdf');
     }
 }

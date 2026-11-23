@@ -12,7 +12,7 @@ class DeliveryDocumentPdfService
         return Pdf::loadView('pdf.delivery-documents', [
             'documents' => $documents,
             'logo' => $this->logoData(),
-        ])->setPaper('a4')->stream($filename);
+        ])->setPaper('a4')->download($filename);
     }
 
     private function logoData(): ?array

@@ -23,7 +23,7 @@ class ProductCatalogPdfService
             'logo' => $this->logoData(),
             'generatedAt' => $generatedAt,
             'totalProducts' => $groups->sum(fn (array $group): int => $group['products']->count()),
-        ])->setPaper('a4', 'landscape')->stream('catalogo-prodotti-'.$generatedAt->format('Y-m-d').'.pdf');
+        ])->setPaper('a4', 'landscape')->download('catalogo-prodotti-'.$generatedAt->format('Y-m-d').'.pdf');
     }
 
     private function groupedProducts()
