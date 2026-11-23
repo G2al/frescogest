@@ -1,5 +1,19 @@
-const CACHE_NAME = 'il-paradiso-admin-v1';
+const CACHE_NAME = 'il-paradiso-admin-v2';
 const OFFLINE_URL = '/admin-offline.html';
+
+// Rotte che generano un PDF da scaricare: non vanno mai intercettate. Se il
+// service worker risponde a una navigazione con respondWith(), il browser la
+// tratta come il caricamento di una pagina e ignora l'header "Content-Disposition:
+// attachment", quindi nella PWA (senza barra del browser) il PDF si apre e basta,
+// senza alcun download. Lasciandole passare, le gestisce direttamente la rete.
+const DOWNLOAD_PATH_PATTERNS = [
+    /^\/admin\/orders\/\d+\/delivery-document$/,
+    /^\/admin\/delivery-documents\/export$/,
+    /^\/admin\/delivery-documents\/\d+$/,
+    /^\/admin\/products\/catalog-pdf$/,
+    /^\/admin\/daily-summary\/pdf$/,
+];
+
 const PRECACHE_URLS = [
     OFFLINE_URL,
     '/admin-manifest.webmanifest',
@@ -33,6 +47,10 @@ self.addEventListener('fetch', event => {
     const url = new URL(request.url);
 
     if (url.origin !== self.location.origin) {
+        return;
+    }
+
+    if (DOWNLOAD_PATH_PATTERNS.some(pattern => pattern.test(url.pathname))) {
         return;
     }
 
