@@ -46,6 +46,10 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
+                fn (): string => view('filament.pwa-share-download')->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
                 fn (): string => auth('admin')->user()?->hasAdminPanelRole()
                     ? view('filament.pending-orders-poller')->render()
                     : '',

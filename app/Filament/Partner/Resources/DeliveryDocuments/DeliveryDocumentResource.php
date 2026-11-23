@@ -11,6 +11,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Livewire\Component;
 
 class DeliveryDocumentResource extends Resource
 {
@@ -47,8 +48,10 @@ class DeliveryDocumentResource extends Resource
                 Action::make('download')
                     ->label('Scarica')
                     ->icon('heroicon-o-arrow-down-tray')
-                    ->url(fn (DeliveryDocument $record): string => route('partner.delivery-documents.show', $record))
-                    ->openUrlInNewTab(),
+                    ->action(function (DeliveryDocument $record, Component $livewire): void {
+                        $url = route('partner.delivery-documents.show', $record);
+                        $livewire->js('ilParadisoShareOrDownload('.json_encode($url).')');
+                    }),
             ]);
     }
 

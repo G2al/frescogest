@@ -63,7 +63,10 @@ class DeliveryDocumentsTable
             ->defaultSort('issued_at', 'desc')
             ->recordActions([
                 Action::make('download')->label('Scarica')->icon('heroicon-o-arrow-down-tray')->iconButton()->tooltip('Scarica bolla')
-                    ->url(fn (DeliveryDocument $record): string => route('admin.delivery-documents.show', $record))->openUrlInNewTab(),
+                    ->action(function (DeliveryDocument $record, Component $livewire): void {
+                        $url = route('admin.delivery-documents.show', $record);
+                        $livewire->js('ilParadisoShareOrDownload('.json_encode($url).')');
+                    }),
                 EditPartnerDeliveryDocumentAction::make()
                     ->visible(fn (DeliveryDocument $record): bool => auth('admin')->user()?->hasAdminPanelRole() === true
                         && filled($record->partner_id) && blank($record->order_id)),
@@ -88,7 +91,7 @@ class DeliveryDocumentsTable
                         }
 
                         $url = route('admin.delivery-documents.export', ['documents' => implode(',', $ids)]);
-                        $livewire->js('window.open('.json_encode($url).', "_blank", "noopener,noreferrer")');
+                        $livewire->js('ilParadisoShareOrDownload('.json_encode($url).')');
                     }),
                 BulkAction::make('downloadBook')
                     ->label('Scarica PDF selezionati')
@@ -97,7 +100,7 @@ class DeliveryDocumentsTable
                     ->visible(fn (): bool => auth('admin')->user()?->hasAdminPanelRole() === true)
                     ->action(function (Collection $records, Component $livewire): void {
                         $url = route('admin.delivery-documents.export', ['documents' => implode(',', $records->modelKeys())]);
-                        $livewire->js('window.open('.json_encode($url).', "_blank", "noopener,noreferrer")');
+                        $livewire->js('ilParadisoShareOrDownload('.json_encode($url).')');
                     }),
             ]);
     }

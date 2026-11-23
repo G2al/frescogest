@@ -36,6 +36,10 @@ class PartnerPanelProvider extends PanelProvider
                 PanelsRenderHook::HEAD_END,
                 fn (): string => view('filament.admin-login-branding')->render(),
             )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): string => view('filament.pwa-share-download')->render(),
+            )
             ->colors(['primary' => '#007060'])
             ->resources([DeliveryDocumentResource::class])
             ->pages([Dashboard::class])

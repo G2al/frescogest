@@ -51,7 +51,7 @@ class EditPartnerDeliveryDocumentAction
                     ->send();
 
                 $url = route('admin.delivery-documents.show', $document);
-                $livewire->js('window.open('.json_encode($url).', "_blank", "noopener,noreferrer")');
+                $livewire->js('ilParadisoShareOrDownload('.json_encode($url).')');
             });
     }
 }

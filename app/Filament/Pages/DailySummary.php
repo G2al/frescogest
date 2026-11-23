@@ -207,7 +207,7 @@ class DailySummary extends Page
                         'includePartners' => $this->includePartners ? 1 : 0,
                         'columns' => implode(',', $data['columns']),
                     ]);
-                    $livewire->js('window.open('.json_encode($url).', "_blank", "noopener,noreferrer")');
+                    $livewire->js('ilParadisoShareOrDownload('.json_encode($url).')');
                 }),
         ];
     }

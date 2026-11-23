@@ -56,12 +56,15 @@ class DeliveryDocumentActions
                     });
                     Notification::make()->success()->title('Bolla di consegna generata')->send();
                     $url = route('admin.delivery-documents.show', $record->deliveryDocument);
-                    $livewire->js('window.open('.json_encode($url).', "_blank", "noopener,noreferrer")');
+                    $livewire->js('ilParadisoShareOrDownload('.json_encode($url).')');
                 }),
             Action::make('downloadDeliveryDocument')
                 ->icon('heroicon-o-arrow-down-tray')->iconButton()->tooltip('Scarica bolla di consegna')->color('success')
                 ->visible(fn (Order $record): bool => $record->deliveryDocument()->exists())
-                ->url(fn (Order $record): string => route('admin.delivery-documents.show', $record->deliveryDocument))->openUrlInNewTab(),
+                ->action(function (Order $record, Component $livewire): void {
+                    $url = route('admin.delivery-documents.show', $record->deliveryDocument);
+                    $livewire->js('ilParadisoShareOrDownload('.json_encode($url).')');
+                }),
         ];
     }
 }

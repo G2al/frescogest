@@ -10,6 +10,7 @@ use Filament\Actions\Action;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Livewire\Component;
 
 class DeliveryDocumentsRelationManager extends RelationManager
 {
@@ -39,8 +40,10 @@ class DeliveryDocumentsRelationManager extends RelationManager
                     ->icon('heroicon-o-arrow-down-tray')
                     ->iconButton()
                     ->tooltip('Scarica bolla')
-                    ->url(fn (DeliveryDocument $record): string => route('admin.delivery-documents.show', $record))
-                    ->openUrlInNewTab(),
+                    ->action(function (DeliveryDocument $record, Component $livewire): void {
+                        $url = route('admin.delivery-documents.show', $record);
+                        $livewire->js('ilParadisoShareOrDownload('.json_encode($url).')');
+                    }),
                 EditPartnerDeliveryDocumentAction::make(),
                 DeletePartnerDeliveryDocumentAction::make(),
             ]);
