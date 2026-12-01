@@ -252,6 +252,39 @@ class BusinessReportsDailyBreakdownTest extends TestCase
             ->assertDontSee('Torna al mese intero');
     }
 
+    public function test_summary_can_be_narrowed_to_a_single_day(): void
+    {
+        $this->payOrder('2026-09-01', quantity: 10, price: 3); // 30 € ricavi, 10 € costo
+        $this->payOrder('2026-09-02', quantity: 5, price: 3); // 15 € ricavi, 5 € costo
+
+        $page = new BusinessReports();
+        $page->periodType = 'day';
+        $page->referenceDate = '2026-09-01';
+        $page->customerType = 'all';
+
+        $summary = $page->summary();
+
+        $this->assertSame(30.0, $summary['revenue']);
+        $this->assertSame(10.0, $summary['costOfGoods']);
+        // Gli stipendi mensili non si possono attribuire a un singolo giorno.
+        $this->assertSame(0.0, $summary['personnelCosts']);
+    }
+
+    public function test_summary_can_be_narrowed_to_a_single_week(): void
+    {
+        $this->payOrder('2026-09-01', quantity: 10, price: 3); // martedì, prima settimana
+        $this->payOrder('2026-09-08', quantity: 10, price: 3); // seconda settimana
+
+        $page = new BusinessReports();
+        $page->periodType = 'week';
+        $page->referenceDate = '2026-09-01';
+        $page->customerType = 'all';
+
+        $summary = $page->summary();
+
+        $this->assertSame(30.0, $summary['revenue']);
+    }
+
     private function payOrder(string $date, float $quantity, float $price): void
     {
         $order = app(CreateManualOrderService::class)->create([

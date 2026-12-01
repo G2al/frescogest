@@ -35,6 +35,10 @@ class BusinessReports extends Page
 
     public string $month;
 
+    public string $periodType = 'month';
+
+    public ?string $referenceDate = null;
+
     public string $customerType = 'all';
 
     public ?string $dailyFrom = null;
@@ -51,6 +55,7 @@ class BusinessReports extends Page
     public function mount(): void
     {
         $this->month = now()->format('Y-m');
+        $this->referenceDate = now()->toDateString();
     }
 
     public function resetDailyRange(): void
@@ -71,15 +76,15 @@ class BusinessReports extends Page
 
     public function summary(): array
     {
-        return $this->summaryFor(...$this->period());
+        return $this->summaryFor(...$this->range());
     }
 
     public function trends(): array
     {
-        [$year, $month] = $this->period();
-        $current = $this->summaryFor($year, $month);
-        $previousPeriod = CarbonImmutable::create($year, $month)->subMonth();
-        $previous = $this->summaryFor($previousPeriod->year, $previousPeriod->month);
+        [$from, $to] = $this->range();
+        $current = $this->summaryFor($from, $to);
+        [$previousFrom, $previousTo] = $this->previousRange($from, $to);
+        $previous = $this->summaryFor($previousFrom, $previousTo);
         $lowerIsBetter = ['tax', 'purchaseTax', 'discounts', 'costOfGoods', 'extraCosts', 'personnelCosts', 'operatingCosts'];
 
         return collect($current)
@@ -109,7 +114,7 @@ class BusinessReports extends Page
 
     public function products(): Collection
     {
-        [$year, $month] = $this->period();
+        [$from, $to] = $this->range();
         $rows = collect();
 
         if ($this->includesCustomers()) {
@@ -118,8 +123,7 @@ class BusinessReports extends Page
                     ->join('orders', 'orders.id', '=', 'order_items.order_id')
                     ->join('customers', 'customers.id', '=', 'orders.customer_id')
                     ->where('orders.status', OrderStatus::Paid->value)
-                    ->whereYear('orders.paid_at', $year)
-                    ->whereMonth('orders.paid_at', $month)
+                    ->whereBetween('orders.paid_at', [$from->startOfDay(), $to->endOfDay()])
                     ->when($this->customerTypeValue(), fn ($query, string $type) => $query->where('customers.type', $type))
                     ->selectRaw("'customer' as source, order_items.product_id, order_items.product_name, order_items.unit_of_measure_symbol, SUM(order_items.quantity) as quantity, SUM(order_items.line_net) as revenue, SUM(order_items.purchase_cost_net) as cost")
                     ->groupBy('order_items.product_id', 'order_items.product_name', 'order_items.unit_of_measure_symbol')
@@ -132,8 +136,7 @@ class BusinessReports extends Page
                 DB::table('partner_goods_entries')
                     ->join('products', 'products.id', '=', 'partner_goods_entries.product_id')
                     ->join('unit_of_measures', 'unit_of_measures.id', '=', 'products.default_unit_of_measure_id')
-                    ->whereYear('partner_goods_entries.delivered_on', $year)
-                    ->whereMonth('partner_goods_entries.delivered_on', $month)
+                    ->whereBetween('partner_goods_entries.delivered_on', [$from->toDateString(), $to->toDateString()])
                     ->selectRaw("'partner' as source, products.id as product_id, products.name as product_name, unit_of_measures.symbol as unit_of_measure_symbol, SUM(partner_goods_entries.quantity) as quantity, SUM(partner_goods_entries.total_net) as revenue, SUM(partner_goods_entries.total_cost_net) as cost")
                     ->groupBy('products.id', 'products.name', 'unit_of_measures.symbol')
                     ->get()
@@ -162,7 +165,7 @@ class BusinessReports extends Page
 
     public function categories(): Collection
     {
-        [$year, $month] = $this->period();
+        [$from, $to] = $this->range();
         $rows = collect();
 
         if ($this->includesCustomers()) {
@@ -173,8 +176,7 @@ class BusinessReports extends Page
                     ->join('product_categories', 'product_categories.id', '=', 'products.product_category_id')
                     ->join('customers', 'customers.id', '=', 'orders.customer_id')
                     ->where('orders.status', OrderStatus::Paid->value)
-                    ->whereYear('orders.paid_at', $year)
-                    ->whereMonth('orders.paid_at', $month)
+                    ->whereBetween('orders.paid_at', [$from->startOfDay(), $to->endOfDay()])
                     ->when($this->customerTypeValue(), fn ($query, string $type) => $query->where('customers.type', $type))
                     ->selectRaw('product_categories.id, product_categories.name, SUM(order_items.line_net) as revenue, SUM(order_items.purchase_cost_net) as cost')
                     ->groupBy('product_categories.id', 'product_categories.name')
@@ -187,8 +189,7 @@ class BusinessReports extends Page
                 DB::table('partner_goods_entries')
                     ->join('products', 'products.id', '=', 'partner_goods_entries.product_id')
                     ->join('product_categories', 'product_categories.id', '=', 'products.product_category_id')
-                    ->whereYear('partner_goods_entries.delivered_on', $year)
-                    ->whereMonth('partner_goods_entries.delivered_on', $month)
+                    ->whereBetween('partner_goods_entries.delivered_on', [$from->toDateString(), $to->toDateString()])
                     ->selectRaw('product_categories.id, product_categories.name, SUM(partner_goods_entries.total_net) as revenue, SUM(partner_goods_entries.total_cost_net) as cost')
                     ->groupBy('product_categories.id', 'product_categories.name')
                     ->get()
@@ -214,7 +215,7 @@ class BusinessReports extends Page
 
     public function customers(): Collection
     {
-        [$year, $month] = $this->period();
+        [$from, $to] = $this->range();
         $rows = collect();
 
         if ($this->includesCustomers()) {
@@ -222,8 +223,7 @@ class BusinessReports extends Page
                 DB::table('orders')
                     ->join('customers', 'customers.id', '=', 'orders.customer_id')
                     ->where('orders.status', OrderStatus::Paid->value)
-                    ->whereYear('orders.paid_at', $year)
-                    ->whereMonth('orders.paid_at', $month)
+                    ->whereBetween('orders.paid_at', [$from->startOfDay(), $to->endOfDay()])
                     ->when($this->customerTypeValue(), fn ($query, string $type) => $query->where('customers.type', $type))
                     ->selectRaw('customers.id, customers.company_name, customers.first_name, customers.last_name, COUNT(orders.id) as orders_count, SUM(orders.total_net) as revenue, SUM(orders.gross_margin) as margin')
                     ->groupBy('customers.id', 'customers.company_name', 'customers.first_name', 'customers.last_name')
@@ -245,8 +245,7 @@ class BusinessReports extends Page
             $rows = $rows->concat(
                 DB::table('partner_goods_entries')
                     ->join('partners', 'partners.id', '=', 'partner_goods_entries.partner_id')
-                    ->whereYear('partner_goods_entries.delivered_on', $year)
-                    ->whereMonth('partner_goods_entries.delivered_on', $month)
+                    ->whereBetween('partner_goods_entries.delivered_on', [$from->toDateString(), $to->toDateString()])
                     ->selectRaw('partners.id, partners.name as display_name, COUNT(DISTINCT partner_goods_entries.delivery_document_id) as orders_count, SUM(partner_goods_entries.total_net) as revenue, SUM(partner_goods_entries.total_net - partner_goods_entries.total_cost_net) as margin')
                     ->groupBy('partners.id', 'partners.name')
                     ->get()
@@ -281,10 +280,7 @@ class BusinessReports extends Page
             return [$start, $end];
         }
 
-        [$year, $month] = $this->period();
-        $start = CarbonImmutable::create($year, $month, 1)->startOfDay();
-
-        return [$start, $start->endOfMonth()->startOfDay()];
+        return $this->range();
     }
 
     /**
@@ -298,7 +294,7 @@ class BusinessReports extends Page
     public function dailyBreakdown(): Collection
     {
         [$start, $end] = $this->dailyRange();
-        $singleDay = $start->equalTo($end);
+        $singleDay = $start->toDateString() === $end->toDateString();
 
         $orders = (clone $this->paidOrdersBetween($start, $end))
             ->selectRaw('DATE(paid_at) as day, SUM(total_net) as revenue, SUM(total_purchase_cost_net) as cost')
@@ -347,7 +343,7 @@ class BusinessReports extends Page
 
             // Con un solo giorno selezionato il totale settimana sarebbe identico alla
             // riga del giorno: non ha senso ripeterlo.
-            if (! $singleDay && ($cursor->isSunday() || $cursor->equalTo($end))) {
+            if (! $singleDay && ($cursor->isSunday() || $cursor->toDateString() === $end->toDateString())) {
                 $rows->push((object) [
                     'type' => 'week',
                     'date' => $weekStart,
@@ -448,7 +444,7 @@ class BusinessReports extends Page
 
     public function taxBreakdown(): Collection
     {
-        [$year, $month] = $this->period();
+        [$from, $to] = $this->range();
         $rows = collect();
 
         if ($this->includesCustomers()) {
@@ -457,8 +453,7 @@ class BusinessReports extends Page
                     ->join('orders', 'orders.id', '=', 'order_items.order_id')
                     ->join('customers', 'customers.id', '=', 'orders.customer_id')
                     ->where('orders.status', OrderStatus::Paid->value)
-                    ->whereYear('orders.paid_at', $year)
-                    ->whereMonth('orders.paid_at', $month)
+                    ->whereBetween('orders.paid_at', [$from->startOfDay(), $to->endOfDay()])
                     ->when($this->customerTypeValue(), fn ($query, string $type) => $query->where('customers.type', $type))
                     ->selectRaw('order_items.tax_percentage, SUM(order_items.line_net) as taxable, SUM(order_items.line_tax) as tax, SUM(order_items.line_gross) as gross, SUM(order_items.purchase_cost_net) as purchase_taxable, SUM(order_items.purchase_cost_tax) as purchase_tax, SUM(order_items.purchase_cost_gross) as purchase_gross')
                     ->groupBy('order_items.tax_percentage')
@@ -469,8 +464,7 @@ class BusinessReports extends Page
                 DB::table('orders')
                     ->join('customers', 'customers.id', '=', 'orders.customer_id')
                     ->where('orders.status', OrderStatus::Paid->value)
-                    ->whereYear('orders.paid_at', $year)
-                    ->whereMonth('orders.paid_at', $month)
+                    ->whereBetween('orders.paid_at', [$from->startOfDay(), $to->endOfDay()])
                     ->where('orders.shipping_amount_net', '>', 0)
                     ->when($this->customerTypeValue(), fn ($query, string $type) => $query->where('customers.type', $type))
                     ->selectRaw('orders.shipping_tax_percentage as tax_percentage, SUM(orders.shipping_amount_net) as taxable, SUM(orders.shipping_tax) as tax, SUM(orders.shipping_amount_net + orders.shipping_tax) as gross, 0 as purchase_taxable, 0 as purchase_tax, 0 as purchase_gross')
@@ -482,8 +476,7 @@ class BusinessReports extends Page
         if ($this->includesPartners()) {
             $rows = $rows->concat(
                 DB::table('partner_goods_entries')
-                    ->whereYear('delivered_on', $year)
-                    ->whereMonth('delivered_on', $month)
+                    ->whereBetween('delivered_on', [$from->toDateString(), $to->toDateString()])
                     ->selectRaw('tax_percentage, SUM(total_net) as taxable, SUM(total_tax) as tax, SUM(total_gross) as gross, SUM(total_cost_net) as purchase_taxable, SUM(total_cost_tax) as purchase_tax, SUM(total_cost_gross) as purchase_gross')
                     ->groupBy('tax_percentage')
                     ->get()
@@ -518,23 +511,27 @@ class BusinessReports extends Page
         ];
     }
 
-    private function summaryFor(int $year, int $month): array
+    private function summaryFor(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        $orders = $this->paidOrders($year, $month);
-        $partnerGoods = $this->partnerGoods($year, $month);
+        $orders = $this->paidOrdersBetween($from, $to);
+        $partnerGoods = $this->partnerGoodsBetween($from, $to);
         $revenue = (float) (clone $orders)->sum('total_net') + (float) (clone $partnerGoods)->sum('total_net');
         $grossRevenue = (float) (clone $orders)->sum('total_gross') + (float) (clone $partnerGoods)->sum('total_gross');
         $tax = (float) (clone $orders)->sum('total_tax') + (float) (clone $partnerGoods)->sum('total_tax');
-        $purchaseTax = (float) $this->paidOrderItems($year, $month)->sum('purchase_cost_tax')
+        $purchaseTax = (float) $this->paidOrderItemsBetween($from, $to)->sum('purchase_cost_tax')
             + (float) (clone $partnerGoods)->sum('total_cost_tax');
         $discounts = (float) (clone $orders)->sum('discount_amount_net');
         $costOfGoods = (float) (clone $orders)->sum('total_purchase_cost_net')
             + (float) (clone $partnerGoods)->sum('total_cost_net');
         $extraCosts = (float) CostMovement::query()
-            ->whereYear('movement_date', $year)
-            ->whereMonth('movement_date', $month)
+            ->whereBetween('movement_date', [$from->toDateString(), $to->toDateString()])
             ->sum('amount');
-        $personnelCosts = app(EmployeeCostService::class)->forMonth($year, $month);
+        // Gli stipendi mensili non hanno una data precisa su cui distribuirli: li
+        // conteggiamo solo quando il periodo analizzato è un mese intero, altrimenti
+        // falserebbero il risultato di un singolo giorno/settimana.
+        $personnelCosts = $this->periodType === 'month'
+            ? app(EmployeeCostService::class)->forMonth((int) $from->year, (int) $from->month)
+            : 0.0;
         $operatingCosts = $extraCosts + $personnelCosts;
         $grossMargin = $revenue - $costOfGoods;
 
@@ -562,34 +559,15 @@ class BusinessReports extends Page
         ];
     }
 
-    private function paidOrders(int $year, int $month): Builder
-    {
-        return Order::query()
-            ->where('status', OrderStatus::Paid)
-            ->whereYear('paid_at', $year)
-            ->whereMonth('paid_at', $month)
-            ->when(! $this->includesCustomers(), fn (Builder $query) => $query->whereRaw('1 = 0'))
-            ->when($this->customerTypeValue(), fn (Builder $query, string $type) => $query->whereHas('customer', fn (Builder $customers) => $customers->where('type', $type)));
-    }
-
-    private function paidOrderItems(int $year, int $month): Builder
+    private function paidOrderItemsBetween(CarbonImmutable $start, CarbonImmutable $end): Builder
     {
         return OrderItem::query()
-            ->whereHas('order', function (Builder $orders) use ($year, $month): void {
+            ->whereHas('order', function (Builder $orders) use ($start, $end): void {
                 $orders->where('status', OrderStatus::Paid)
-                    ->whereYear('paid_at', $year)
-                    ->whereMonth('paid_at', $month)
+                    ->whereBetween('paid_at', [$start->startOfDay(), $end->endOfDay()])
                     ->when(! $this->includesCustomers(), fn (Builder $query) => $query->whereRaw('1 = 0'))
                     ->when($this->customerTypeValue(), fn (Builder $query, string $type) => $query->whereHas('customer', fn (Builder $customers) => $customers->where('type', $type)));
             });
-    }
-
-    private function partnerGoods(int $year, int $month): Builder
-    {
-        return PartnerGoodsEntry::query()
-            ->whereYear('delivered_on', $year)
-            ->whereMonth('delivered_on', $month)
-            ->when(! $this->includesPartners(), fn (Builder $query) => $query->whereRaw('1 = 0'));
     }
 
     private function paidOrdersBetween(CarbonImmutable $start, CarbonImmutable $end): Builder
@@ -630,5 +608,36 @@ class BusinessReports extends Page
         }
 
         return [(int) $matches[1], (int) $matches[2]];
+    }
+
+    /**
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
+     */
+    private function range(): array
+    {
+        if ($this->periodType === 'day' || $this->periodType === 'week') {
+            $date = CarbonImmutable::parse($this->referenceDate ?: now()->toDateString());
+
+            return $this->periodType === 'day'
+                ? [$date->startOfDay(), $date->endOfDay()]
+                : [$date->startOfWeek(), $date->endOfWeek()];
+        }
+
+        [$year, $month] = $this->period();
+        $start = CarbonImmutable::create($year, $month, 1)->startOfDay();
+
+        return [$start, $start->endOfMonth()->endOfDay()];
+    }
+
+    /**
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
+     */
+    private function previousRange(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return match ($this->periodType) {
+            'day' => [$from->subDay(), $to->subDay()],
+            'week' => [$from->subWeek(), $to->subWeek()],
+            default => [$from->subMonthNoOverflow()->startOfMonth(), $from->subMonthNoOverflow()->endOfMonth()],
+        };
     }
 }

@@ -12,8 +12,8 @@
             ['discounts', 'Sconti concessi', $summary['discounts'], 'Riduzione netta applicata in bolla', 'heroicon-o-tag', 'is-pink'],
             ['costOfGoods', 'Food cost netto', $summary['costOfGoods'], 'Costo della merce venduta', 'heroicon-o-shopping-bag', 'is-cyan'],
             ['grossMargin', 'Margine lordo', $summary['grossMargin'], number_format($summary['marginPercentage'], 1, ',', '.').'% sui ricavi', 'heroicon-o-arrow-trending-up', 'is-orange'],
-            ['extraCosts', 'Costi extra', $summary['extraCosts'], 'Movimenti registrati nel mese', 'heroicon-o-receipt-percent', 'is-violet'],
-            ['personnelCosts', 'Costo del personale', $summary['personnelCosts'], 'Paghe giornaliere e mensili del periodo', 'heroicon-o-identification', 'is-indigo'],
+            ['extraCosts', 'Costi extra', $summary['extraCosts'], 'Movimenti registrati nel periodo', 'heroicon-o-receipt-percent', 'is-violet'],
+            ['personnelCosts', 'Costo del personale', $summary['personnelCosts'], $this->periodType === 'month' ? 'Paghe del mese' : 'Conteggiato solo analizzando un mese intero', 'heroicon-o-identification', 'is-indigo'],
             ['operatingCosts', 'Costi operativi', $summary['operatingCosts'], 'Costi extra e costo del personale', 'heroicon-o-calculator', 'is-slate'],
             ['netResult', 'Risultato reale', $summary['netResult'], 'Margine al netto di tutti i costi operativi', 'heroicon-o-scale', $summary['netResult'] >= 0 ? 'is-green' : 'is-red'],
         ];
@@ -42,9 +42,22 @@
             </div>
 
             <div class="business-report-period">
-                <label for="business-report-month">Mese analizzato</label>
-                <input id="business-report-month" type="month" wire:model.live="month">
-                <span class="business-report-loading" wire:loading wire:target="month">Aggiornamento dati…</span>
+                <label for="business-report-period-type">Raggruppamento</label>
+                <select id="business-report-period-type" wire:model.live="periodType">
+                    <option value="day">Giorno</option>
+                    <option value="week">Settimana</option>
+                    <option value="month">Mese</option>
+                </select>
+            </div>
+            <div class="business-report-period">
+                @if ($this->periodType === 'month')
+                    <label for="business-report-month">Mese analizzato</label>
+                    <input id="business-report-month" type="month" wire:model.live="month">
+                @else
+                    <label for="business-report-reference-date">Data di riferimento</label>
+                    <input id="business-report-reference-date" type="date" wire:model.live="referenceDate">
+                @endif
+                <span class="business-report-loading" wire:loading wire:target="month, periodType, referenceDate">Aggiornamento dati…</span>
             </div>
             <div class="business-report-period">
                 <label id="business-report-customer-type-label">Tipologia cliente</label>
