@@ -158,6 +158,7 @@ class PartnerReports extends Page
                 'expense_amount',
                 'estimated_result',
                 'estimated_margin_percentage',
+                'deliveries_count',
             ], 0),
             'products' => collect(),
             'receipts' => collect(),

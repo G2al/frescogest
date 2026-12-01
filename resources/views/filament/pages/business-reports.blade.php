@@ -148,7 +148,6 @@
                                     <th>Giorno</th>
                                     <th class="is-number">Ricavi netti</th>
                                     <th class="is-number">Food cost</th>
-                                    <th class="is-number">Costi extra</th>
                                     <th class="is-number">Guadagno</th>
                                 </tr>
                             </thead>
@@ -159,7 +158,6 @@
                                             <td class="is-name">Totale settimana {{ $row->date->format('d') }}–{{ $row->date_end->format('d') }} {{ $monthNames[(int) $row->date_end->format('n')] }}</td>
                                             <td class="is-number">€ {{ number_format($row->revenue, 2, ',', '.') }}</td>
                                             <td class="is-number">€ {{ number_format($row->cost, 2, ',', '.') }}</td>
-                                            <td class="is-number">€ {{ number_format($row->extra_costs, 2, ',', '.') }}</td>
                                             <td class="is-number"><strong>€ {{ number_format($row->margin, 2, ',', '.') }}</strong></td>
                                         </tr>
                                     @else
@@ -170,12 +168,11 @@
                                             <td class="is-name">{{ $dayNames[(int) $row->date->format('w')] }} {{ $row->date->format('d') }} {{ $monthNames[(int) $row->date->format('n')] }}</td>
                                             <td class="is-number">€ {{ number_format($row->revenue, 2, ',', '.') }}</td>
                                             <td class="is-number">€ {{ number_format($row->cost, 2, ',', '.') }}</td>
-                                            <td class="is-number">€ {{ number_format($row->extra_costs, 2, ',', '.') }}</td>
                                             <td class="is-number"><span class="business-report-margin">€ {{ number_format($row->margin, 2, ',', '.') }}</span></td>
                                         </tr>
                                     @endif
                                 @empty
-                                    <tr><td colspan="5" class="business-report-empty">Nessun dato nel periodo selezionato.</td></tr>
+                                    <tr><td colspan="4" class="business-report-empty">Nessun dato nel periodo selezionato.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>

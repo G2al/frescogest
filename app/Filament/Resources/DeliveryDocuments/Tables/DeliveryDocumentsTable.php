@@ -28,6 +28,8 @@ class DeliveryDocumentsTable
             ->columns([
                 TextColumn::make('document_number')->label('Numero')->searchable()->sortable(),
                 TextColumn::make('revision')->label('Revisione')->prefix('Rev. '),
+                TextColumn::make('recipient_sequence_number')->label('N. bolla cliente')->suffix('ª')
+                    ->tooltip('Numero progressivo solo tra le bolle di questo destinatario, non sostituisce il numero ufficiale'),
                 TextColumn::make('order.order_number')->label('Ordine')->searchable()->placeholder('Bolla partner'),
                 TextColumn::make('recipient_name')->label('Ricevente'),
                 TextColumn::make('recipient_type')->label('Tipo')->badge()->color(fn (string $state): string => $state === 'Partner' ? 'warning' : 'info'),

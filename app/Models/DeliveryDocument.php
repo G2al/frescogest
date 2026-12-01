@@ -80,6 +80,36 @@ class DeliveryDocument extends Model
         return $this->partner_id ? 'Partner' : 'Cliente';
     }
 
+    /**
+     * Numero progressivo di questa bolla ESCLUSIVAMENTE tra quelle dello stesso
+     * destinatario (es. "3ª bolla a questo cliente"). È solo un'informazione in
+     * più per comodità: il numero ufficiale resta sempre document_number, l'unico
+     * progressivo e unico per tutta l'attività, come richiesto dalla normativa sui
+     * documenti di trasporto.
+     */
+    public function getRecipientSequenceNumberAttribute(): int
+    {
+        if ($this->partner_id) {
+            return static::query()
+                ->where('partner_id', $this->partner_id)
+                ->where('id', '<=', $this->id)
+                ->count();
+        }
+
+        $customerId = $this->relationLoaded('order')
+            ? $this->order?->customer_id
+            : $this->order()->value('customer_id');
+
+        if (! $customerId) {
+            return 1;
+        }
+
+        return static::query()
+            ->whereHas('order', fn ($query) => $query->where('customer_id', $customerId))
+            ->where('id', '<=', $this->id)
+            ->count();
+    }
+
     protected function casts(): array
     {
         return [

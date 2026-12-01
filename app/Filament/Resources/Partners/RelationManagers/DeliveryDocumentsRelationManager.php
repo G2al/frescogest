@@ -24,6 +24,7 @@ class DeliveryDocumentsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('document_number')->label('Numero')->searchable()->sortable(),
                 TextColumn::make('revision')->label('Revisione')->prefix('Rev. '),
+                TextColumn::make('recipient_sequence_number')->label('N. bolla partner')->suffix('ª'),
                 TextColumn::make('issued_at')->label('Emessa il')->dateTime('d/m/Y H:i')->sortable(),
                 TextColumn::make('payment_method_snapshot')->label('Pagamento')->placeholder('Da concordare'),
                 TextColumn::make('total_net')->label('Netto')->money('EUR'),

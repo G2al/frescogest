@@ -31,6 +31,7 @@ class PartnerReportService
         $wasteAmount = (float) (clone $wastes)->sum('amount');
         $expenseAmount = (float) (clone $expenses)->sum('amount');
         $estimatedResult = $revenueGross - $purchasesGross - $wasteAmount - $expenseAmount;
+        $deliveriesCount = (clone $goods)->distinct('delivery_document_id')->count('delivery_document_id');
 
         return [
             'summary' => [
@@ -40,6 +41,7 @@ class PartnerReportService
                 'revenue_gross' => $revenueGross,
                 'waste_amount' => $wasteAmount,
                 'expense_amount' => $expenseAmount,
+                'deliveries_count' => $deliveriesCount,
                 'estimated_result' => $estimatedResult,
                 'estimated_margin_percentage' => $revenueGross > 0
                     ? round($estimatedResult / $revenueGross * 100, 2)

@@ -37,6 +37,7 @@ class DeliveryDocumentResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('document_number')->label('Numero')->searchable()->sortable(),
+                TextColumn::make('recipient_sequence_number')->label('N. progressivo')->suffix('ª'),
                 TextColumn::make('issued_at')->label('Emessa il')->dateTime('d/m/Y H:i')->sortable(),
                 TextColumn::make('payment_method_snapshot')->label('Pagamento')->placeholder('Da concordare'),
                 TextColumn::make('total_net')->label('Netto')->money('EUR')->sortable(),

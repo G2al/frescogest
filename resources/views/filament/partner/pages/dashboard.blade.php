@@ -57,6 +57,14 @@
                     </div>
                 </article>
             @endforeach
+            <article class="business-report-card is-blue">
+                <span class="business-report-card-icon"><x-heroicon-o-truck /></span>
+                <div class="business-report-card-copy">
+                    <span class="business-report-card-label">Numero totale di consegne</span>
+                    <strong class="business-report-card-value">{{ $summary['deliveries_count'] }}</strong>
+                    <span class="business-report-card-description">Bolle nel periodo selezionato</span>
+                </div>
+            </article>
         </section>
     </div>
 </x-filament-panels::page>

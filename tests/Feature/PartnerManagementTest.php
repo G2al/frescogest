@@ -508,6 +508,111 @@ class PartnerManagementTest extends TestCase
             ->assertOk();
     }
 
+    public function test_partner_report_counts_distinct_deliveries_in_the_period(): void
+    {
+        [$partner, $product] = $this->partnerAndProduct();
+        $admin = User::factory()->create(['active' => true, 'can_access_panel' => true, 'panel_role' => 'admin']);
+        Company::create([
+            'business_name' => 'Il Paradiso della Frutta di Castaldo Mariarosaria',
+            'vat_number' => '02396610186',
+            'active' => true,
+        ]);
+
+        $documents = app(PartnerDeliveryDocumentService::class);
+        $documents->create($partner, $admin, [
+            'issued_at' => now(),
+            'items' => [['product_id' => $product->id, 'quantity' => 3, 'unit_price_net' => 2]],
+        ]);
+        $documents->create($partner, $admin, [
+            'issued_at' => now(),
+            'items' => [['product_id' => $product->id, 'quantity' => 2, 'unit_price_net' => 2]],
+        ]);
+
+        $report = app(PartnerReportService::class)->build($partner, today(), today());
+
+        $this->assertSame(2, $report['summary']['deliveries_count']);
+    }
+
+    public function test_delivery_document_recipient_sequence_number_counts_only_the_same_recipient(): void
+    {
+        $customer = Customer::factory()->create(['type' => CustomerType::Restaurant]);
+        $otherCustomer = Customer::factory()->create(['type' => CustomerType::Restaurant]);
+        $order1 = Order::create([
+            'customer_id' => $customer->id,
+            'order_number' => 'IPF-000001',
+            'status' => OrderStatus::Paid,
+            'requested_at' => now(),
+            'paid_at' => now(),
+            'total_net' => 10,
+            'total_tax' => 0.4,
+            'total_gross' => 10.4,
+        ]);
+        $order2 = Order::create([
+            'customer_id' => $customer->id,
+            'order_number' => 'IPF-000002',
+            'status' => OrderStatus::Paid,
+            'requested_at' => now(),
+            'paid_at' => now(),
+            'total_net' => 10,
+            'total_tax' => 0.4,
+            'total_gross' => 10.4,
+        ]);
+        $otherOrder = Order::create([
+            'customer_id' => $otherCustomer->id,
+            'order_number' => 'IPF-000003',
+            'status' => OrderStatus::Paid,
+            'requested_at' => now(),
+            'paid_at' => now(),
+            'total_net' => 10,
+            'total_tax' => 0.4,
+            'total_gross' => 10.4,
+        ]);
+
+        $documentData = [
+            'issued_at' => now(),
+            'transport_reason' => 'Vendita',
+            'transport_method' => 'Mittente',
+            'sender_snapshot' => [],
+            'recipient_snapshot' => [],
+            'destination_snapshot' => [],
+            'items_snapshot' => [],
+            'total_net' => 10,
+            'total_tax' => 0.4,
+            'total_gross' => 10.4,
+            'revision' => 1,
+        ];
+        $document1 = DeliveryDocument::create(['order_id' => $order1->id, 'document_number' => 'BC-2026-000001'] + $documentData);
+        $document2 = DeliveryDocument::create(['order_id' => $order2->id, 'document_number' => 'BC-2026-000002'] + $documentData);
+        DeliveryDocument::create(['order_id' => $otherOrder->id, 'document_number' => 'BC-2026-000003'] + $documentData);
+
+        $this->assertSame(1, $document1->recipient_sequence_number);
+        $this->assertSame(2, $document2->recipient_sequence_number);
+    }
+
+    public function test_delivery_document_recipient_sequence_number_works_for_partners_too(): void
+    {
+        [$partner, $product] = $this->partnerAndProduct();
+        $admin = User::factory()->create(['active' => true, 'can_access_panel' => true, 'panel_role' => 'admin']);
+        Company::create([
+            'business_name' => 'Il Paradiso della Frutta di Castaldo Mariarosaria',
+            'vat_number' => '02396610186',
+            'active' => true,
+        ]);
+
+        $documents = app(PartnerDeliveryDocumentService::class);
+        $first = $documents->create($partner, $admin, [
+            'issued_at' => now(),
+            'items' => [['product_id' => $product->id, 'quantity' => 3, 'unit_price_net' => 2]],
+        ]);
+        $second = $documents->create($partner, $admin, [
+            'issued_at' => now(),
+            'items' => [['product_id' => $product->id, 'quantity' => 2, 'unit_price_net' => 2]],
+        ]);
+
+        $this->assertSame(1, $first->recipient_sequence_number);
+        $this->assertSame(2, $second->recipient_sequence_number);
+    }
+
     private function partnerAndProduct(): array
     {
         $partner = Partner::create(['name' => 'Angela', 'active' => true]);
