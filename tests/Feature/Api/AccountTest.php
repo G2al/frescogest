@@ -13,7 +13,10 @@ use App\Models\UnitOfMeasure;
 use App\Models\User;
 use App\Services\Customers\CustomerAccountService;
 use App\Services\Documents\CreateDeliveryDocumentService;
+use Filament\Panel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /**
@@ -143,6 +146,7 @@ class AccountTest extends TestCase
         $this->assertTrue($customer->user->active);
         $this->assertFalse($customer->user->can_access_panel);
         $this->assertSame('customer', $customer->user->panel_role);
+        $this->assertTrue(Hash::check('password123', $customer->user->password));
 
         // Senza una nuova password, quella attuale resta invariata.
         $previousHash = $customer->user->password;
@@ -156,6 +160,28 @@ class AccountTest extends TestCase
         $this->assertFalse($customer->user->active);
     }
 
+    public function test_reset_customer_password_is_hashed_and_works_for_storefront_login(): void
+    {
+        $customer = $this->customerOnly()->customer;
+
+        app(CustomerAccountService::class)->sync($customer, [
+            'account_email' => $customer->user->email,
+            'account_password' => 'new-customer-password',
+            'account_active' => true,
+        ]);
+
+        $user = $customer->fresh()->user;
+        $this->assertTrue(Hash::check('new-customer-password', $user->password));
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => $user->email,
+            'password' => 'new-customer-password',
+        ])->assertOk()->assertJsonPath('data.id', $user->id);
+
+        $this->getJson('/api/v1/account/report')->assertOk();
+        $this->assertFalse($user->canAccessPanel(Panel::make()->id('admin')));
+    }
+
     public function test_customer_without_an_account_email_is_left_without_a_login(): void
     {
         $customer = Customer::factory()->create();
@@ -163,6 +189,25 @@ class AccountTest extends TestCase
         app(CustomerAccountService::class)->sync($customer, []);
 
         $this->assertNull($customer->fresh()->user_id);
+    }
+
+    public function test_reset_repairs_a_previously_unhashed_customer_password(): void
+    {
+        $customer = $this->customerOnly()->customer;
+        DB::table('users')->where('id', $customer->user_id)->update([
+            'password' => 'previously-unhashed-password',
+        ]);
+
+        app(CustomerAccountService::class)->sync($customer, [
+            'account_email' => $customer->user->email,
+            'account_password' => 'replacement-password',
+        ]);
+
+        $this->assertTrue(Hash::check('replacement-password', $customer->fresh()->user->password));
+        $this->postJson('/api/v1/auth/login', [
+            'email' => $customer->user->email,
+            'password' => 'replacement-password',
+        ])->assertOk();
     }
 
     private function customerOnly(): User

@@ -42,7 +42,7 @@ class CustomerAccountService
                     $update['password'] = $password;
                 }
 
-                $customer->user()->update($update);
+                $customer->user->update($update);
             } else {
                 $user = User::create([
                     'name' => $customer->display_name,
