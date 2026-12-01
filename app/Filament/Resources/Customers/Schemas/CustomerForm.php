@@ -3,11 +3,13 @@
 namespace App\Filament\Resources\Customers\Schemas;
 
 use App\Enums\CustomerType;
+use App\Models\Customer;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class CustomerForm
@@ -79,6 +81,30 @@ class CustomerForm
                         TextInput::make('province')
                             ->label('Provincia')
                             ->maxLength(2),
+                    ])
+                    ->columns(2),
+                Section::make('Accesso online')
+                    ->columnSpanFull()
+                    ->description('Facoltativo: se imposti un\'email e una password, il cliente potrà accedere a un\'area personale sul sito per vedere quanto ha speso e scaricare le sue bolle.')
+                    ->schema([
+                        TextInput::make('account_email')
+                            ->label('Email di accesso')
+                            ->helperText('Il cliente userà questa email per accedere alla sua area personale sul sito.')
+                            ->email()
+                            ->maxLength(255)
+                            ->default(fn (?Customer $record): ?string => $record?->user?->email),
+                        TextInput::make('account_password')
+                            ->label('Password di accesso')
+                            ->helperText('Obbligatoria la prima volta che imposti l\'email. Lasciala vuota per non cambiare quella attuale.')
+                            ->password()
+                            ->revealable()
+                            ->minLength(8)
+                            ->dehydrated(fn (?string $state): bool => filled($state)),
+                        Toggle::make('account_active')
+                            ->label('Accesso online attivo')
+                            ->helperText('Disattivandolo il cliente non potrà più accedere alla sua area personale.')
+                            ->default(fn (?Customer $record): bool => $record?->user?->active ?? true)
+                            ->visible(fn (Get $get, ?Customer $record): bool => filled($get('account_email')) || $record?->user_id),
                     ])
                     ->columns(2),
                 Section::make('Note')

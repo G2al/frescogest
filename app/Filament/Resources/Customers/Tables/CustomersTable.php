@@ -39,6 +39,10 @@ class CustomersTable
                     ->label('Partita IVA')
                     ->searchable()
                     ->toggleable(),
+                TextColumn::make('user.email')
+                    ->label('Accesso online')
+                    ->placeholder('Non attivato')
+                    ->toggleable(),
                 TextColumn::make('active')
                     ->label('Stato')
                     ->badge()

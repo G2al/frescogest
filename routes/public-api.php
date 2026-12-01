@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\AccountDeliveryDocumentController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\OrderController;
@@ -44,5 +46,7 @@ Route::prefix('api/v1')->middleware('store.open')->group(function (): void {
         Route::post('promotions/validate', [PromotionCodeController::class, 'validate'])->middleware('throttle:30,1');
         Route::post('orders', [OrderController::class, 'store'])->middleware('throttle:20,1');
         Route::get('orders/{orderNumber}', [OrderController::class, 'show']);
+        Route::get('account/report', [AccountController::class, 'report']);
+        Route::get('account/deliveries/{document}', AccountDeliveryDocumentController::class);
     });
 });

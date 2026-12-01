@@ -108,7 +108,8 @@ export async function mountLayout() {
         const catalogActive = ['/', '/index.html', '/catalog.html'].includes(location.pathname);
         const activeCategory = catalogActive ? new URLSearchParams(location.search).get('category') || '' : '';
         const ordersActive = location.pathname === '/orders.html';
-        const catalogStyleHeader = catalogActive || ordersActive;
+        const accountActive = location.pathname === '/account.html';
+        const catalogStyleHeader = catalogActive || ordersActive || accountActive;
         header.className = `site-header${catalogStyleHeader ? ' catalog-site-header' : ''}`;
         header.innerHTML = `
             <div class="container nav">
@@ -117,8 +118,8 @@ export async function mountLayout() {
                 </a>
                 <nav class="nav-links" aria-label="Navigazione principale">
                     ${catalogStyleHeader
-                        ? `<a class="${catalogActive && !activeCategory ? 'active' : ''}" data-catalog-root href="/index.html" ${catalogActive && !activeCategory ? 'aria-current="page"' : ''}><span>Catalogo</span></a><a class="catalog-category-link ${activeCategory === 'frutta' ? 'active' : ''}" data-category="frutta" href="/index.html?category=frutta" ${activeCategory === 'frutta' ? 'aria-current="page"' : ''}><span>Frutta</span></a><a class="catalog-category-link ${activeCategory === 'verdura' ? 'active' : ''}" data-category="verdura" href="/index.html?category=verdura" ${activeCategory === 'verdura' ? 'aria-current="page"' : ''}><span>Verdura</span></a><a class="catalog-category-link ${activeCategory === 'latticini' ? 'active' : ''}" data-category="latticini" href="/index.html?category=latticini" ${activeCategory === 'latticini' ? 'aria-current="page"' : ''}><span>Latticini</span></a><a class="${ordersActive ? 'active' : ''}" href="/orders.html" ${ordersActive ? 'aria-current="page"' : ''}><span>I miei ordini</span></a>`
-                        : `<a href="/"><i data-lucide="layout-grid"></i><span>Catalogo</span></a><a href="/orders.html"><i data-lucide="receipt-text"></i><span>I miei ordini</span></a>`}
+                        ? `<a class="${catalogActive && !activeCategory ? 'active' : ''}" data-catalog-root href="/index.html" ${catalogActive && !activeCategory ? 'aria-current="page"' : ''}><span>Catalogo</span></a><a class="catalog-category-link ${activeCategory === 'frutta' ? 'active' : ''}" data-category="frutta" href="/index.html?category=frutta" ${activeCategory === 'frutta' ? 'aria-current="page"' : ''}><span>Frutta</span></a><a class="catalog-category-link ${activeCategory === 'verdura' ? 'active' : ''}" data-category="verdura" href="/index.html?category=verdura" ${activeCategory === 'verdura' ? 'aria-current="page"' : ''}><span>Verdura</span></a><a class="catalog-category-link ${activeCategory === 'latticini' ? 'active' : ''}" data-category="latticini" href="/index.html?category=latticini" ${activeCategory === 'latticini' ? 'aria-current="page"' : ''}><span>Latticini</span></a><a class="${ordersActive ? 'active' : ''}" href="/orders.html" ${ordersActive ? 'aria-current="page"' : ''}><span>I miei ordini</span></a><a class="${accountActive ? 'active' : ''}" href="/account.html" ${accountActive ? 'aria-current="page"' : ''}><span>Le mie bolle</span></a>`
+                        : `<a href="/"><i data-lucide="layout-grid"></i><span>Catalogo</span></a><a href="/orders.html"><i data-lucide="receipt-text"></i><span>I miei ordini</span></a><a href="/account.html"><i data-lucide="file-text"></i><span>Le mie bolle</span></a>`}
                 </nav>
                 <div class="header-socials" aria-label="Profili social">
                     <a class="header-social-link header-social-instagram" href="https://www.instagram.com/il.paradiso.della.frutta/" target="_blank" rel="noopener noreferrer" aria-label="Apri Instagram" title="Instagram">
@@ -196,6 +197,7 @@ export async function mountLayout() {
                         <a href="/">Home</a>
                         <a href="/">Catalogo</a>
                         <a href="/orders.html">I miei ordini</a>
+                        <a href="/account.html">Le mie bolle</a>
                         <a href="${user ? '/profile.html' : '/login.html'}">${user ? 'Il mio profilo' : 'Accedi'}</a>
                     </nav>
                 </div>
